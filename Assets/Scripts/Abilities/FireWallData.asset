@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 275ebd8584a0d8d429c4fdfb0ff2f272, type: 3}
+  m_Name: FireWallData
+  m_EditorClassIdentifier: Assembly-CSharp::AbilityData
+  abilityName: Fire Wall
+  cooldown: 5
+  damage: 5
+  speed: 0
+  lifetime: 4
+  tickInterval: 0.5
+  prefab: {fileID: 248539631285896558, guid: 7b428fa0a4628e344973a3ab5fb29cd1, type: 3}

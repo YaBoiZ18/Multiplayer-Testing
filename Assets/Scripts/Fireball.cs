@@ -1,7 +1,7 @@
 using UnityEngine;
 using Unity.Netcode;
 
-public class Fireball : NetworkBehaviour
+public class Fireball : AbilityObject
 {
     // Movement and lifetime settings assigned when the fireball is created.
     private float speed;
@@ -12,6 +12,14 @@ public class Fireball : NetworkBehaviour
     private int damage;
     private ulong shooterId;
 
+    public override void Initialize(ulong shooterId, AbilityData abilityData)
+    {
+        this.shooterId = shooterId;
+        this.damage = abilityData.damage;
+        this.speed = abilityData.speed;
+        this.lifetime = abilityData.lifetime;
+    }
+
     private void OnTriggerEnter(Collider other)
     {
         // Only the server should process collisions and apply damage.
@@ -19,6 +27,12 @@ public class Fireball : NetworkBehaviour
 
         // Ignore collision events that occur before the fireball is network-spawned.
         if (!IsSpawned) return;
+
+        if (other.TryGetComponent<AbilityObject>(out var abilityObject))
+        {
+            // Ignore collisions with other ability objects.
+            return;
+        }
 
         var playerHealth = other.gameObject.GetComponent<PlayerHealth>();
 
@@ -38,15 +52,6 @@ public class Fireball : NetworkBehaviour
         // Apply damage on the server, then remove the fireball.
         playerHealth.ApplyDamage(damage);
         NetworkObject.Despawn();
-    }
-
-    // Stores the fireball's owner and gameplay settings before it is spawned.
-    public void Initialize(ulong shooterId, int damage, float speed, float lifetime)
-    {
-        this.shooterId = shooterId;
-        this.damage = damage;
-        this.speed = speed;
-        this.lifetime = lifetime;
     }
 
     public override void OnNetworkSpawn()

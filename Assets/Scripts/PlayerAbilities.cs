@@ -9,6 +9,8 @@ public class PlayerAbilities : NetworkBehaviour
     // Transform that determines where and in which direction projectiles are spawned.
     [SerializeField] private Transform firePoint;
 
+    [SerializeField] private Transform wallSpawnPoint;
+
     // Stores the next valid cast time for each ability on the server.
     private float[] nextFireTime;
 
@@ -33,50 +35,57 @@ public class PlayerAbilities : NetworkBehaviour
         // Cast the first configured ability when the primary mouse button is pressed.
         if (Input.GetMouseButtonDown(0))
         {
-            CastFireballServerRpc(0);
+            CastAbilityServerRpc(0);
+        }
+
+        if (Input.GetKeyDown(KeyCode.Q))
+        {
+            CastAbilityServerRpc(1);
         }
     }
 
     [ServerRpc]
-    private void CastFireballServerRpc(int index)
+    private void CastAbilityServerRpc(int index)
     {
-        // Reject invalid ability indices before accessing the abilities array.
-        if (abilities == null || index < 0 || index >= abilities.Length)
-        {
+        // Bounds check
+        if (index < 0 || index >= abilities.Length)
             return;
-        }
+
+        // Cooldown check
+        if (Time.time < nextFireTime[index])
+            return;
 
         AbilityData ability = abilities[index];
-
-        // Enforce the ability cooldown on the server.
-        if (Time.time < nextFireTime[index])
-        {
+        if (ability == null || ability.prefab == null)
             return;
-        }
 
+        // Update cooldown timestamp
         nextFireTime[index] = Time.time + ability.cooldown;
 
-        // Create the projectile at the configured fire point.
-        GameObject projectileInstance = Instantiate(
-            ability.prefab,
-            firePoint.position,
-            firePoint.rotation);
+        // Pick the spawn point (index 1 = wallSpawnPoint, otherwise firePoint)
+        Transform spawnPoint = (index == 1) ? wallSpawnPoint : firePoint;
 
-        // Configure the projectile with the ability's damage and movement values.
-        if (projectileInstance.TryGetComponent<Fireball>(out Fireball fireball))
+        // Create the prefab at that point
+        GameObject instance = Instantiate(ability.prefab, spawnPoint.position, spawnPoint.rotation);
+
+        if (!instance.TryGetComponent<AbilityObject>(out AbilityObject abilityObject))
         {
-            fireball.Initialize(
-                OwnerClientId,
-                ability.damage,
-                ability.speed,
-                ability.lifetime);
+            Debug.LogWarning($"Spawned prefab '{ability.prefab.name}' has no AbilityObject component! Destroying instance.", this);
+            Destroy(instance);
+            return; // Stop execution so we don't initialize a broken object
         }
 
-        // Make the projectile visible and synchronized for all clients.
-        if (projectileInstance.TryGetComponent<NetworkObject>(
-                out NetworkObject networkObject))
+        // Get its AbilityObject script and initialize
+        if (instance.TryGetComponent<AbilityObject>(out AbilityObject abilityObj))
         {
-            networkObject.Spawn();
+            abilityObj.Initialize(OwnerClientId, ability);
+        }
+
+        // Spawn it across the network
+        if (instance.TryGetComponent<NetworkObject>(out NetworkObject netObj))
+        {
+            netObj.Spawn();
         }
     }
+
 }

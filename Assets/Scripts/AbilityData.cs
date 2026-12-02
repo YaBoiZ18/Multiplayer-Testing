@@ -19,6 +19,9 @@ public class AbilityData : ScriptableObject
     // Time in seconds before the ability expires.
     public float lifetime;
 
+    // Interval in seconds between ticks of damage or effect.
+    public float tickInterval;
+
     // Prefab spawned when the ability is used.
     public GameObject prefab;
 }
